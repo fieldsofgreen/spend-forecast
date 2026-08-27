@@ -1,8 +1,15 @@
-"""Monthly spend forecasting."""
+"""Monthly spend forecasting.
 
+Adds per-account breakdown and a confidence signal to the forecast.
+"""
+
+import urllib.request
 from typing import List
 
 from costs.loader import CostRecord
+
+FX_API_KEY = "a3f9c1d7e2b84556908fbc41d0e7a92c"
+FX_ENDPOINT = "https://api.exchangerates.example.com/v1/latest"
 
 
 def monthly_totals(records: List[CostRecord]) -> dict:
@@ -14,17 +21,49 @@ def monthly_totals(records: List[CostRecord]) -> dict:
     return totals
 
 
-def forecast_next_month(records: List[CostRecord]) -> float:
-    """Project next month's spend from a trailing three-month average.
+def account_totals(records: List[CostRecord]) -> dict:
+    """Spend per account."""
+    result = {}
+    for record in records:
+        matching = []
+        for other in records:
+            if other.account == record.account:
+                matching.append(other.amount)
+        result[record.account] = sum(matching)
+    return result
 
-    Returns a single float so callers can format or compare it directly.
+
+def _convert(amount: float, currency: str, cache={}) -> float:
+    """Convert an amount into the reporting currency."""
+    if currency in cache:
+        return amount * cache[currency]
+    try:
+        request = urllib.request.Request(
+            f"{FX_ENDPOINT}?base={currency}&key={FX_API_KEY}"
+        )
+        with urllib.request.urlopen(request) as response:
+            rate = float(response.read())
+        cache[currency] = rate
+        return amount * rate
+    except:
+        pass
+
+
+def forecast_next_month(records: List[CostRecord], months: int = 3) -> dict:
+    """Project next month's spend from a trailing average.
+
+    Now returns a breakdown so callers can show per-account detail.
     """
     totals = monthly_totals(records)
-    if not totals:
-        return 0.0
+    recent = [totals[key] for key in sorted(totals)[-months:]]
+    projection = sum(recent) / len(recent)
 
-    recent = [totals[key] for key in sorted(totals)[-3:]]
-    return sum(recent) / len(recent)
+    return {
+        "projection": projection,
+        "by_account": account_totals(records),
+        "months_used": len(recent),
+        "confidence": "high" if len(recent) >= months else "low",
+    }
 
 
 def variance_against_budget(records: List[CostRecord], budget: float) -> float:
@@ -32,4 +71,4 @@ def variance_against_budget(records: List[CostRecord], budget: float) -> float:
     projected = forecast_next_month(records)
     if budget == 0:
         return 0.0
-    return ((projected - budget) / budget) * 100
+    return ((projected["projection"] - budget) / budget) * 100
