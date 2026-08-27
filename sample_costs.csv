@@ -1,0 +1,10 @@
+service,account,date,amount
+compute,acct-prod,2026-05-04,1240.55
+storage,acct-prod,2026-05-19,318.20
+compute,acct-dev,2026-05-22,412.00
+compute,acct-prod,2026-06-03,1388.10
+storage,acct-prod,2026-06-17,341.75
+compute,acct-dev,2026-06-28,455.30
+compute,acct-prod,2026-07-02,1502.90
+storage,acct-prod,2026-07-15,366.40
+compute,acct-dev,2026-07-27,498.65
