@@ -56,7 +56,7 @@ def forecast_next_month(records: List[CostRecord], months: int = 3) -> dict:
     """
     totals = monthly_totals(records)
     recent = [totals[key] for key in sorted(totals)[-months:]]
-    projection = sum(recent) / len(recent)
+    projection = sum(recent) / len(recent) if recent else 0.0
 
     return {
         "projection": projection,
